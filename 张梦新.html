@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>爱心祝福弹窗</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            height: 100vh;
+        }
+        .popup {
+            position: absolute;
+            padding: 10px 15px;
+            border-radius: 8px;
+            color: white;
+            font-family: "微软雅黑", sans-serif;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(255, 105, 180, 0.8);
+            animation: fadeIn 0.5s ease-in-out;
+            transition: all 0.3s;
+        }
+        .popup:hover {
+            transform: scale(1.1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .replay-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 16px;
+            background-color: #ff69b4;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: "微软雅黑", sans-serif;
+            z-index: 100;
+            opacity: 0.8;
+        }
+        .replay-btn:hover {
+            opacity: 1;
+        }
+        /* 音乐控制按钮 */
+        .music-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #ff69b4;
+            color: white;
+            border: none;
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(255, 105, 180, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <!-- 无版权伤感背景音乐（直接可用，循环播放） -->
+    <audio id="bgm" loop>
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-sad-piano-motive-905.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- 音乐控制按钮 -->
+    <button class="music-btn" onclick="toggleMusic()">▶</button>
+    <!-- 再看一次按钮 -->
+    <button class="replay-btn" onclick="resetAndRestart()">再看一次</button>
+
+    <script>
+        const bgm = document.getElementById('bgm');
+        const musicBtn = document.querySelector('.music-btn');
+        let isPlaying = false;
+
+        // 切换音乐播放/暂停
+        function toggleMusic() {
+            if (isPlaying) {
+                bgm.pause();
+                musicBtn.textContent = '▶';
+            } else {
+                bgm.play().catch(err => {
+                    alert('请点击按钮手动播放音乐（浏览器限制自动播放）');
+                });
+                musicBtn.textContent = '⏸';
+            }
+            isPlaying = !isPlaying;
+        }
+
+        // 原有动画逻辑保持不变
+        const tips = [
+            "张梦新 保持好心情", "张梦新 好好吃饭", "张梦新 好好爱自己", "张梦新 我想你了", 
+            "张梦新 天冷了多穿衣服", "张梦新 多喝热水~", "张梦新 别熬夜", "张梦新 顺顺利利"
+        ];
+        const colors = ["#ff69b4", "#ff1493", "#ff6347", "#ffa500", "#98fb98", "#add8e6", "#ee82ee", "#40e0d0"];
+        let heartPopups = [];
+        let allPopups = [];
+        let isRunning = false;
+
+        function createPopup(x, y, tip, isHeart = true) {
+            const popup = document.createElement("div");
+            popup.className = "popup";
+            popup.style.left = `${x}px`;
+            popup.style.top = `${y}px`;
+            popup.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            popup.textContent = tip;
+            document.body.appendChild(popup);
+            return popup;
+        }
+
+        function generateHeart() {
+            const winWidth = window.innerWidth;
+            const winHeight = window.innerHeight;
+            const n = 100;
+            heartPopups = [];
+            for (let i = 0; i < n; i++) {
+                const x = winWidth / 2 + 40 * (-0.5 * n + i);
+                const y = winHeight / 2 + 40 * (0.4 * Math.abs(-n + 2 * i) - 0.5 * n);
+                const tip = i === n-1 ? tips[i % tips.length] : "";
+                const popup = createPopup(x, y, tip);
+                heartPopups.push(popup);
+                if (i === n-1) {
+                    setTimeout(() => {
+                        heartPopups.forEach((p, index) => {
+                            setTimeout(() => {
+                                p.style.opacity = "0";
+                                setTimeout(() => p.remove(), 300);
+                            }, index * 10);
+                        });
+                        setTimeout(generateRandomPopups, 800);
+                    }, 2000);
+                }
+            }
+        }
+
+        function generateRandomPopups() {
+            const winWidth = window.innerWidth;
+            const winHeight = window.innerHeight;
+            const count = Math.floor((winWidth / 150) * (winHeight / 40)) + 50;
+            allPopups = [];
+            for (let i = 0; i < count; i++) {
+                const x = Math.random() * (winWidth - 150);
+                const y = Math.random() * (winHeight - 50);
+                const tip = tips[Math.floor(Math.random() * tips.length)];
+                const popup = createPopup(x, y, tip, false);
+                allPopups.push(popup);
+                setTimeout(() => {
+                    popup.style.opacity = "0";
+                    setTimeout(() => popup.remove(), 300);
+                }, 3000 + Math.random() * 3000);
+            }
+        }
+
+        function start() {
+            if (isRunning) return;
+            isRunning = true;
+            generateHeart();
+            // 尝试自动播放音乐（需用户交互后生效）
+            toggleMusic();
+        }
+
+        function resetAndRestart() {
+            heartPopups.forEach(p => p.remove());
+            allPopups.forEach(p => p.remove());
+            heartPopups = [];
+            allPopups = [];
+            isRunning = false;
+            start();
+        }
+
+        window.onload = start;
+    </script>
+</body>
+</html>
